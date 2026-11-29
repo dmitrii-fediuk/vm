@@ -12,8 +12,13 @@
 GM_addStyle([
 	`.bard-logo-container`
 	,`.buttons-container.referral` // 2025-05-17
+	// 2026-11-29 "Remove colored Gemini background glow and enforce white background in Chat and Task modes": https://github.com/dmitrii-fediuk/vm/issues/142
+	,`.input-gradient-overlay::after`
+	,`.lm-glow`
 	,`[data-placeholder='Ask Gemini']::after`
 	,`[data-placeholder='Ask Gemini']::before`
+	// 2026-11-29 "Remove colored Gemini background glow and enforce white background in Chat and Task modes": https://github.com/dmitrii-fediuk/vm/issues/142
+	,`chat-loading-animation`
 	// 2026-11-29 I am starting using the «Task» mode.
 	//,`chat-spark-toggle` // 2026-10-13
 	,`desktop-get-app-button` // 2026-10-13
@@ -64,3 +69,22 @@ GM_addStyle([
 // 2025-12-21
 // language=CSS
 GM_addStyle(`.ql-editor.ql-blank:before {content: '' !important;}`);
+// 2026-11-29 "Remove colored Gemini background glow and enforce white background in Chat and Task modes": https://github.com/dmitrii-fediuk/vm/issues/142
+// language=CSS
+GM_addStyle([
+	`.autosuggest-scrim`
+	,`.mat-sidenav-container`
+	,`bard-sidenav`
+	,`body`
+	,`html`
+]
+	// language=Javascript
+	.join(',') + '{background-color: white !important;}')
+;
+// language=CSS
+GM_addStyle(`:root, .light-theme, .theme-host {${Object.entries({
+	'--bard-color-surface-dim-tmp': 'white'
+	,'--bard-color-synthetic--chat-window-surface': 'white'
+	,'--lumi-sys-color--surface': 'white'
+	,'--lumi-sys-color--surface-background': 'white'
+}).map(([k, v]) => `${k}: ${v} !important;`).join(' ')}}`);
