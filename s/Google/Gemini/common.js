@@ -19,8 +19,11 @@ GM_addStyle([
 	,`[data-placeholder='Ask Gemini']::before`
 	// 2026-11-29 "Remove colored Gemini background glow and enforce white background in Chat and Task modes": https://github.com/dmitrii-fediuk/vm/issues/142
 	,`chat-loading-animation`
-	// 2026-11-29 I am starting using the «Task» mode.
-	//,`chat-spark-toggle` // 2026-10-13
+	// 2026-10-13
+	// 2026-11-29 
+	// The «Task» mode.
+	// I tested it today: it seems to be useless to me now.
+	,`chat-spark-toggle`
 	,`desktop-get-app-button` // 2026-10-13
 	,`g1-dynamic-upsell-button` // 2026-03-14
 	,`hallucination-disclaimer` // 2026-07-17
@@ -44,6 +47,20 @@ GM_addStyle([
 ]
 	 // language=Javascript
 	.join(',') + '{background: unset !important;}')
+;
+// 2026-11-29
+// "Remove colored Gemini background glow and enforce white background in Chat and Task modes":
+// https://github.com/dmitrii-fediuk/vm/issues/142
+// language=CSS
+GM_addStyle([
+	`.autosuggest-scrim`
+	,`.mat-sidenav-container`
+	,`bard-sidenav`
+	,`body`
+	,`html`
+]
+	// language=Javascript
+	.join(',') + '{background-color: white !important;}')
 ;
 // 2026-07-17
 // language=CSS
@@ -69,18 +86,9 @@ GM_addStyle([
 // 2025-12-21
 // language=CSS
 GM_addStyle(`.ql-editor.ql-blank:before {content: '' !important;}`);
-// 2026-11-29 "Remove colored Gemini background glow and enforce white background in Chat and Task modes": https://github.com/dmitrii-fediuk/vm/issues/142
-// language=CSS
-GM_addStyle([
-	`.autosuggest-scrim`
-	,`.mat-sidenav-container`
-	,`bard-sidenav`
-	,`body`
-	,`html`
-]
-	// language=Javascript
-	.join(',') + '{background-color: white !important;}')
-;
+// 2026-11-29
+// "Remove colored Gemini background glow and enforce white background in Chat and Task modes":
+// https://github.com/dmitrii-fediuk/vm/issues/142
 // language=CSS
 GM_addStyle(`:root, .light-theme, .theme-host {${Object.entries({
 	'--bard-color-surface-dim-tmp': 'white'
