@@ -20,7 +20,7 @@ GM_addStyle([
 	// 2026-11-29 "Remove colored Gemini background glow and enforce white background in Chat and Task modes": https://github.com/dmitrii-fediuk/vm/issues/142
 	,`chat-loading-animation`
 	// 2026-10-13
-	// 2026-11-29 
+	// 2026-11-29
 	// The «Task» mode.
 	// I tested it today: it seems to be useless to me now.
 	,`chat-spark-toggle`
