@@ -23,7 +23,7 @@ GM_addStyle([
 	// 2026-11-29
 	// The «Task» mode.
 	// I tested it today: it seems to be useless to me now.
-	,`chat-spark-toggle`
+	//,`chat-spark-toggle`
 	,`desktop-get-app-button` // 2026-10-13
 	,`g1-dynamic-upsell-button` // 2026-03-14
 	,`hallucination-disclaimer` // 2026-07-17
