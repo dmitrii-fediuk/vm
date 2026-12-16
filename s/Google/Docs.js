@@ -9,40 +9,41 @@
 // 2024-12-02 "Improve Google Docs": https://github.com/dmitrii-fediuk/vm/issues/72
 // language=CSS
 GM_addStyle([
-	'#addBulletButton'
-	,'#addChecklistButton'
-	,'#addNumberedBulletButton'
-	,'#alignButton'
-	,'#bgColorButton'
-	,'#bulletedListPresetMenuButton'
-	,'#checklistPresetMenuButton'
-	,'#clearFormattingButton'
-	,'#commentSeparator'
-	,'#docs-branding-container'
-	,'#docs-instant-bubble' // 2025-06-14
-	,'#docs-omnibox-toolbar'
-	,'#docs-toolbar-mode-switcher'
-	,'#formatPainterButton'
-	,'#indentButton'
-	,'#insertCommentButton'
-	,'#insertImageButton'
-	,'#insertLinkButton'
-	,'#lineSpacingMenuButton'
-	,'#numberedListPresetMenuButton'
-	,'#outdentButton'
-	,'#printButton'
-	,'#redoButton'
-	,'#spellGrammarCheckButton'
-	,'#textToSpeechToolbarButton' // 2025-08-13
-	,'#undoButton'
-	,'.docs-companion-app-switcher-container'
-	,'.docs-folder-container'
-	,'.docs-save-indicator-container'
-	,'.docs-star-container'
-	,'.docs-titlebar-buttons'
-	,'.left-sidebar-container'
-	,'.miniChapterSwitcherContainerView'
-	,'::-webkit-scrollbar' // 2025-08-13
+	`#addBulletButton`
+	,`#addChecklistButton`
+	,`#addNumberedBulletButton`
+	,`#alignButton`
+	,`#bgColorButton`
+	,`#bulletedListPresetMenuButton`
+	,`#checklistPresetMenuButton`
+	,`#clearFormattingButton`
+	,`#commentSeparator`
+	,`#docs-branding-container`
+	,`#docs-instant-bubble` // 2025-06-14
+	,`#docs-omnibox-toolbar`
+	,`#docs-toolbar-mode-switcher`
+	,`#docs-transform-toolbar-menu-button` // 2026-12-16
+	,`#formatPainterButton`
+	,`#indentButton`
+	,`#insertCommentButton`
+	,`#insertImageButton`
+	,`#insertLinkButton`
+	,`#lineSpacingMenuButton`
+	,`#numberedListPresetMenuButton`
+	,`#outdentButton`
+	,`#printButton`
+	,`#redoButton`
+	,`#spellGrammarCheckButton`
+	,`#textToSpeechToolbarButton` // 2025-08-13
+	,`#undoButton`
+	,`.docs-companion-app-switcher-container`
+	,`.docs-folder-container`
+	,`.docs-save-indicator-container`
+	,`.docs-star-container`
+	,`.docs-titlebar-buttons`
+	,`.left-sidebar-container`
+	,`.miniChapterSwitcherContainerView`
+	,`::-webkit-scrollbar` // 2025-08-13
 ]
 	 // language=Javascript
 	.join(',') + '{display: none !important;}')
