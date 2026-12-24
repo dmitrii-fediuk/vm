@@ -37,9 +37,37 @@
 		['.input-area-container'].join(',') + '{' +
 			['max-width', 'min-width', 'width'].map(k => `${k}: 100% !important;`).join(' ') +
 		'}',
+		// 2026-12-24 "Remove side margins on Gemini response text across Angular and Island themes": https://github.com/dmitrii-fediuk/vm/issues/146
+		`infinite-scroller {padding-inline: 0 !important;}`,
+		[
+			`.bot-name`
+			,`.chat-gems-deprecation-banner`
+			,`.conversation-container`
+			,`.imported-chat-label`
+			,`.model-response-label-announcer`
+			,`.remy-scheduled-task-confirmation-card-container`
+			,`.response-container-content > user-notice`
+			,`.response-container-footer`
+			,`.response-container-header`
+			,`.response-footer`
+			,`.top-jit-elicitations-slot`
+			,`.turn-navigation-skeleton-inner`
+			,`model-response-disclaimers`
+			,`thinking-overlay`
+			,`user-query`
+		].join(',') + '{' +
+			['max-width', 'min-width', 'width'].map(k => `${k}: 100% !important;`).join(' ') +
+			' margin-inline: 0 !important;' +
+		'}',
+		`.md-content > :not(#A) {margin-inline: 0 !important; max-width: 100% !important; padding-inline-end: 0 !important;}`,
+		`.md-content > :not(blockquote, dl, ol, ul, #A) {padding-inline-start: 0 !important;}`,
+		`.md-content > .horizontal-scroll-wrapper:has(> table) {padding-inline: 0 !important;}`,
+		`message-actions {margin-inline-start: 0 !important;}`,
 		`.ql-editor.ql-blank:before {content: '' !important;}`,
-		`:root, .light-theme, .theme-host {${Object.entries({
-			'--bard-color-surface-dim-tmp': 'white'
+		// 2026-12-24 "Remove side margins on Gemini response text across Angular and Island themes": https://github.com/dmitrii-fediuk/vm/issues/146
+		`:root, .enable-luminous-content-width-update, .light-theme, .theme-host {${Object.entries({
+			'--bard-chat-window-content-width-default': '100%'
+			,'--bard-color-surface-dim-tmp': 'white'
 			,'--bard-color-synthetic--chat-window-surface': 'white'
 			,'--lumi-sys-color--surface': 'white'
 			,'--lumi-sys-color--surface-background': 'white'

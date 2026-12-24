@@ -32,7 +32,12 @@
 		// 2026-12-24 "Fix Gemini Island active-chat rules and modularize chat and chat-share themes": https://github.com/dmitrii-fediuk/vm/issues/144
 		`[data-chat-composer-dock]::before {background: unset !important;}`,
 		`[data-chat-composer-dock] {padding: 0 !important;}`,
-		`[data-chat-composer-dock] > div:has([data-test-id='prompt-input']) {${['max-width', 'min-width', 'width'].map(k => `${k}: 100% !important;`).join(' ')}}`
+		`[data-chat-composer-dock] > div:has([data-test-id='prompt-input']) {${['max-width', 'min-width', 'width'].map(k => `${k}: 100% !important;`).join(' ')}}`,
+		// 2026-12-24 "Remove side margins on Gemini response text across Angular and Island themes": https://github.com/dmitrii-fediuk/vm/issues/146
+		`article[aria-label='Conversation'] {padding-inline: 0 !important;}`,
+		`article[aria-label='Conversation'] > div {${['max-width', 'min-width', 'width'].map(k => `${k}: 100% !important;`).join(' ')} margin-inline: 0 !important;}`,
+		`[data-test-id='model-response'] {margin-inline: 0 !important; padding-inline: 0 !important;}`,
+		`[data-testid='chat-response-action-bar'] {margin-inline: 0 !important;}`
 	];
 	globalThis.dfGeminiTheme.registerTheme('common', 'island', buildIslandCommonRules);
 })();

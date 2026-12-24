@@ -488,10 +488,13 @@ const ISLAND_ACTIVE_CHAT_CSS = [
 	'[data-chat-container]{display:flex;flex-direction:column;position:relative;height:462px;width:960px;}',
 	'[data-chat-container] > div:first-child{position:absolute;inset:0;height:462px;overflow:hidden;}',
 	'[data-chat-scrollport]{height:462px;overflow-y:scroll;}',
-	'article[aria-label="Conversation"] > div{max-width:708px;width:708px;margin:0 auto;}',
-	'[data-test-id="user-query"]{display:flex;flex-direction:column;align-items:flex-end;width:708px;}',
+	// 2026-12-24 "Remove side margins on Gemini response text across Angular and Island themes": https://github.com/dmitrii-fediuk/vm/issues/146
+	'article[aria-label="Conversation"]{width:960px;box-sizing:border-box;padding-inline:24px;}',
+	'article[aria-label="Conversation"] > div{max-width:var(--x-maxWidth);width:100%;margin-inline:auto;}',
+	'[data-test-id="user-query"]{display:flex;flex-direction:column;align-items:flex-end;width:100%;}',
 	'[data-testid="user-prompt-bubble"]{background-color:#f2f0f0;border-radius:40px;padding:20px 28px;width:90px;}',
-	'[data-test-id="model-response"]{display:flex;font-family:"Google Sans Flex",sans-serif;padding:8px 16px;}',
+	'[data-test-id="model-response"]{display:flex;flex-direction:column;font-family:"Google Sans Flex",sans-serif;padding:8px 16px;margin-inline:-16px;}',
+	'[data-testid="chat-response-action-bar"]{margin-inline-start:-8px;}',
 	'[data-testid="response-copy-button"] span[aria-hidden="true"]{font-family:"Material Symbols Outlined";}',
 	'[data-chat-composer-dock]{display:flex;flex-direction:column;align-items:center;position:relative;width:960px;padding:0 12px;}',
 	'[data-chat-composer-dock]::before{content:"";display:block;position:absolute;inset:0;background-image:linear-gradient(rgba(0,0,0,0),#faf9f9);}',
@@ -618,6 +621,114 @@ test('Gemini Angular direct chat and share-viewer routes stay detected and funct
 	assert.strictEqual(m.hasAngularShare, true);
 	assert.strictEqual(m.hasIslandCss, false);
 	assert.strictEqual(m.userQueryBg, 'rgb(242, 242, 242)');
+});
+// 2026-12-24 "Remove side margins on Gemini response text across Angular and Island themes": https://github.com/dmitrii-fediuk/vm/issues/146
+test('Gemini Angular removes 708px side margins across md-content and turn blocks while preserving list indent', () => {
+	const m = evaluateRuntimeScenario({
+		bodyHtml: [
+			'<chat-window><chat-window-content class="enable-luminous-content-width-update enable-extended-and-xl-grid enable-compact-tables">',
+			'<infinite-scroller class="chat-history"><div class="conversation-container">',
+			'<user-query><div class="query-text">prompt</div></user-query>',
+			'<model-response><response-container><div class="response-container">',
+			'<div class="response-container-header">hdr</div>',
+			'<div class="response-container-content"><thinking-overlay></thinking-overlay><div class="model-response-label-announcer"></div>',
+			'<div class="markdown markdown-main-panel md-content">',
+			'<p id="reply-p">Answer text</p>',
+			'<ul id="reply-ul"><li>Item</li></ul>',
+			'<div id="code-wrap" class="md-has-block-component"><code-block><pre><code>x</code></pre></code-block></div>',
+			'<div id="tbl-wrap" class="horizontal-scroll-wrapper"><table><tr><td>Cell</td></tr></table></div>',
+			'</div><div class="response-footer">rf</div></div>',
+			'<div class="response-container-footer"><message-actions>actions</message-actions></div>',
+			'</div></response-container></model-response>',
+			'<model-response-disclaimers>disc</model-response-disclaimers>',
+			'</div></infinite-scroller></chat-window-content></chat-window>'
+		].join(''),
+		headCss: [
+			'html,body{margin:0;padding:0;width:960px;}',
+			'chat-window,infinite-scroller,.conversation-container,model-response,response-container,.response-container,.response-container-content,.md-content{display:block;width:960px;box-sizing:border-box;}',
+			'.enable-extended-and-xl-grid .chat-history{padding-inline-start:12px;}',
+			'.enable-extended-and-xl-grid .conversation-container user-query,.enable-extended-and-xl-grid .response-container-header,.enable-extended-and-xl-grid .response-container-footer,.enable-extended-and-xl-grid .response-footer,.enable-extended-and-xl-grid thinking-overlay,.enable-extended-and-xl-grid .model-response-label-announcer,.enable-extended-and-xl-grid model-response-disclaimers{display:block;max-width:708px;width:100%;margin-inline:auto;}',
+			'.enable-extended-and-xl-grid message-actions{display:block;margin-inline-start:-6px;}',
+			'ul{padding-inline-start:24px;}',
+			'@scope (.md-content) to (.no-md > *){',
+			'  .enable-extended-and-xl-grid :where(:scope) > :not(#_){max-width:708px;margin-inline:auto;}',
+			'  .enable-extended-and-xl-grid :where(:scope) > .md-has-block-component:not(#_):has(code-block){max-width:740px;}',
+			'  .enable-extended-and-xl-grid.enable-compact-tables :where(:scope) > .horizontal-scroll-wrapper:not(#_):has(> table){padding-inline:100px;}',
+			'}'
+		].join(''),
+		postBootJs: [
+			'const cs = s => getComputedStyle(document.querySelector(s));',
+			'const rect = s => { const r = document.querySelector(s).getBoundingClientRect(); return {l: Math.round(r.left), w: Math.round(r.width)}; };',
+			'document.getElementById("probe").textContent = JSON.stringify({',
+			'  actionsMl: cs("message-actions").marginLeft,',
+			'  codeRect: rect("#code-wrap"),',
+			'  footerW: rect(".response-container-footer").w,',
+			'  headerW: rect(".response-container-header").w,',
+			'  pMaxW: cs("#reply-p").maxWidth,',
+			'  pMl: cs("#reply-p").marginLeft,',
+			'  pRect: rect("#reply-p"),',
+			'  scrollerPl: cs("infinite-scroller").paddingLeft,',
+			'  tblPl: cs("#tbl-wrap").paddingLeft,',
+			'  tblPr: cs("#tbl-wrap").paddingRight,',
+			'  ulMl: cs("#reply-ul").marginLeft,',
+			'  ulPl: cs("#reply-ul").paddingLeft,',
+			'  uqMl: cs("user-query").marginLeft,',
+			'  uqW: rect("user-query").w',
+			'});'
+		].join('\n'),
+		scriptPaths: [COMMON_SCRIPT]
+	});
+	assert.strictEqual(m.scrollerPl, '0px');
+	assert.strictEqual(m.pMaxW, '100%');
+	assert.strictEqual(m.pMl, '0px');
+	assert.strictEqual(m.pRect.l, 0);
+	assert.strictEqual(m.pRect.w, 960);
+	assert.strictEqual(m.codeRect.l, 0);
+	assert.strictEqual(m.codeRect.w, 960);
+	assert.strictEqual(m.tblPl, '0px');
+	assert.strictEqual(m.tblPr, '0px');
+	assert.strictEqual(m.ulMl, '0px');
+	assert.strictEqual(m.ulPl, '24px');
+	assert.strictEqual(m.uqMl, '0px');
+	assert.strictEqual(m.uqW, 960);
+	assert.strictEqual(m.headerW, 960);
+	assert.strictEqual(m.footerW, 960);
+	assert.strictEqual(m.actionsMl, '0px');
+});
+test('Gemini Island active chat removes 708px column cap and 24px article side padding', () => {
+	const m = evaluateRuntimeScenario({
+		bodyHtml: ISLAND_ACTIVE_CHAT_HTML,
+		headCss: ISLAND_ACTIVE_CHAT_CSS,
+		postBootJs: [
+			'const cs = s => getComputedStyle(document.querySelector(s));',
+			'const rect = s => { const r = document.querySelector(s).getBoundingClientRect(); return {l: Math.round(r.left), w: Math.round(r.width)}; };',
+			'const artRect = rect("article[aria-label=\\"Conversation\\"]");',
+			'const pRect = rect("[data-test-id=\\"model-response\\"] p");',
+			'document.getElementById("probe").textContent = JSON.stringify({',
+			'  actionBarMl: cs("[data-testid=\\"chat-response-action-bar\\"]").marginLeft,',
+			'  artPl: cs("article[aria-label=\\"Conversation\\"]").paddingLeft,',
+			'  artPr: cs("article[aria-label=\\"Conversation\\"]").paddingRight,',
+			'  artRect,',
+			'  convWrapMl: cs("article[aria-label=\\"Conversation\\"] > div").marginLeft,',
+			'  convWrapW: rect("article[aria-label=\\"Conversation\\"] > div").w,',
+			'  mrMl: cs("[data-test-id=\\"model-response\\"]").marginLeft,',
+			'  mrPl: cs("[data-test-id=\\"model-response\\"]").paddingLeft,',
+			'  pRect,',
+			'  uqW: rect("[data-test-id=\\"user-query\\"]").w',
+			'});'
+		].join('\n'),
+		scriptPaths: [COMMON_SCRIPT, NEW_SCRIPT]
+	});
+	assert.strictEqual(m.artPl, '0px');
+	assert.strictEqual(m.artPr, '0px');
+	assert.strictEqual(m.convWrapMl, '0px');
+	assert.strictEqual(m.convWrapW, 960);
+	assert.strictEqual(m.mrMl, '0px');
+	assert.strictEqual(m.mrPl, '0px');
+	assert.strictEqual(m.actionBarMl, '0px');
+	assert.strictEqual(m.uqW, 960);
+	assert.strictEqual(m.pRect.l, m.artRect.l);
+	assert.strictEqual(m.pRect.w, 960);
 });
 // 2026-12-24 "Remove meta-project .gitignore and resolve V2 scratch directory in Gemini tests": https://github.com/dmitrii-fediuk/vm/issues/145
 test('Headless probe reuses enclosing workspace scratch directory without creating nested agent dir in code repo', () => {
