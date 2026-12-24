@@ -214,6 +214,32 @@ const _resolveRequirePaths = scriptPath => {
 		return localPath;
 	});
 };
+// 2026-12-24 "Remove meta-project .gitignore and resolve V2 scratch directory in Gemini tests": https://github.com/dmitrii-fediuk/vm/issues/145
+/**
+ * @private
+ * @used-by {@link _runHeadlessProbe}
+ * @used-by {@link import('./google-gemini.test.js')}
+ */
+const _resolveScratchDir = () => {
+	let r = '';
+	let dir = REPO_ROOT;
+	while (!r) {
+		const cand = path.join(dir, '\ua616');
+		if (fs.existsSync(cand) && fs.statSync(cand).isDirectory()) {
+			r = path.join(cand, 'data', 'scratch');
+		}
+		else {
+			const parent = path.dirname(dir);
+			if (parent === dir) {
+				r = path.resolve(REPO_ROOT, '\ua616', 'data', 'scratch');
+			}
+			else {
+				dir = parent;
+			}
+		}
+	}
+	return r;
+};
 // 2026-12-24 "Support Gemini Island and Angular themes via auto-detected theme modules": https://github.com/dmitrii-fediuk/vm/issues/143
 /**
  * @private
@@ -222,7 +248,8 @@ const _resolveRequirePaths = scriptPath => {
  * @used-by {@link import('./google-gemini.test.js')}
  */
 const _runHeadlessProbe = html => {
-	const scratchDir = path.resolve(REPO_ROOT, '\ua616', 'data', 'scratch');
+	// 2026-12-24 "Remove meta-project .gitignore and resolve V2 scratch directory in Gemini tests": https://github.com/dmitrii-fediuk/vm/issues/145
+	const scratchDir = _resolveScratchDir();
 	fs.mkdirSync(scratchDir, {recursive: true});
 	const tmpFile = path.join(scratchDir, `probe-${process.pid}-${crypto.randomUUID()}.html`);
 	fs.writeFileSync(tmpFile, html, 'utf8');
@@ -591,4 +618,11 @@ test('Gemini Angular direct chat and share-viewer routes stay detected and funct
 	assert.strictEqual(m.hasAngularShare, true);
 	assert.strictEqual(m.hasIslandCss, false);
 	assert.strictEqual(m.userQueryBg, 'rgb(242, 242, 242)');
+});
+// 2026-12-24 "Remove meta-project .gitignore and resolve V2 scratch directory in Gemini tests": https://github.com/dmitrii-fediuk/vm/issues/145
+test('Headless probe reuses enclosing workspace scratch directory without creating nested agent dir in code repo', () => {
+	const nestedAgentDir = path.join(REPO_ROOT, '\ua616');
+	fs.rmSync(nestedAgentDir, {force: true, recursive: true});
+	evaluateGeminiStyles('chat');
+	assert.strictEqual(fs.existsSync(nestedAgentDir), false, `Probe must not create ${nestedAgentDir} inside code repository`);
 });
