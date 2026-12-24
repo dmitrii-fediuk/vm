@@ -2,10 +2,14 @@
 // 2026-11-29 "Remove colored Gemini background glow and enforce white background in Chat and Task modes": https://github.com/dmitrii-fediuk/vm/issues/142
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {test} = require('node:test');
+const {pathToFileURL} = require('node:url');
 const REPO_ROOT = path.resolve(__dirname, '..');
+const CHAT_SCRIPT = path.resolve(REPO_ROOT, 's', 'Google', 'Gemini', 'chat.js');
+const CHAT_SHARE_SCRIPT = path.resolve(REPO_ROOT, 's', 'Google', 'Gemini', 'chat-share.js');
 const COMMON_SCRIPT = path.resolve(REPO_ROOT, 's', 'Google', 'Gemini', 'common.js');
 const NEW_SCRIPT = path.resolve(REPO_ROOT, 's', 'Google', 'Gemini', 'new.js');
 const RAW_PREFIX = 'https://raw.githubusercontent.com/dmitrii-fediuk/vm/main/';
@@ -218,13 +222,22 @@ const _resolveRequirePaths = scriptPath => {
  * @used-by {@link import('./google-gemini.test.js')}
  */
 const _runHeadlessProbe = html => {
-	const dataUrl = `data:text/html;base64,${Buffer.from(html, 'utf8').toString('base64')}`;
-	const exe = resolveHeadlessShell();
-	const dom = execFileSync(exe, ['--disable-gpu', '--no-sandbox', '--virtual-time-budget=2000', '--dump-dom', dataUrl], {
-		encoding: 'utf8',
-		maxBuffer: 4 * 1024 * 1024,
-		timeout: 30000
-	});
+	const scratchDir = path.resolve(REPO_ROOT, '\ua616', 'data', 'scratch');
+	fs.mkdirSync(scratchDir, {recursive: true});
+	const tmpFile = path.join(scratchDir, `probe-${process.pid}-${crypto.randomUUID()}.html`);
+	fs.writeFileSync(tmpFile, html, 'utf8');
+	let dom = '';
+	try {
+		const exe = resolveHeadlessShell();
+		dom = execFileSync(exe, ['--disable-gpu', '--no-sandbox', '--virtual-time-budget=2000', '--dump-dom', pathToFileURL(tmpFile).href], {
+			encoding: 'utf8',
+			maxBuffer: 4 * 1024 * 1024,
+			timeout: 30000
+		});
+	}
+	finally {
+		fs.rmSync(tmpFile, {force: true});
+	}
 	const match = dom.match(/<pre id="probe">([\s\S]*?)<\/pre>/);
 	assert.ok(match, 'Chromium dump-dom must emit the #probe JSON payload');
 	return JSON.parse(match[1]);
@@ -435,4 +448,139 @@ test('Gemini theme runtime swaps mounted styles cleanly on dynamic Angular to Is
 	assert.strictEqual(m.afterHasAngular, false);
 	assert.strictEqual(m.afterHasIsland, true);
 	assert.strictEqual(m.islandGlowDisplay, 'none');
+});
+// 2026-12-24 "Fix Gemini Island active-chat rules and modularize chat and chat-share themes": https://github.com/dmitrii-fediuk/vm/issues/144
+const ISLAND_ACTIVE_CHAT_CSS = [
+	'html,body{margin:0;height:462px;background-color:#faf9f9;}',
+	'bard-sidenav-container{display:flex;flex-direction:row;height:462px;}',
+	'sidenav-island-host{display:block;width:52px;height:462px;}',
+	'bard-sidenav-content{display:flex;flex:1 1 0%;height:462px;}',
+	'[data-test-id="side-nav"]{background-color:#faf9f9;width:52px;height:462px;}',
+	'[data-chat-container]{display:flex;flex-direction:column;position:relative;height:462px;width:960px;}',
+	'[data-chat-container] > div:first-child{position:absolute;inset:0;height:462px;overflow:hidden;}',
+	'[data-chat-scrollport]{height:462px;overflow-y:scroll;}',
+	'article[aria-label="Conversation"] > div{max-width:708px;width:708px;margin:0 auto;}',
+	'[data-test-id="user-query"]{display:flex;flex-direction:column;align-items:flex-end;width:708px;}',
+	'[data-testid="user-prompt-bubble"]{background-color:#f2f0f0;border-radius:40px;padding:20px 28px;width:90px;}',
+	'[data-test-id="model-response"]{display:flex;font-family:"Google Sans Flex",sans-serif;padding:8px 16px;}',
+	'[data-testid="response-copy-button"] span[aria-hidden="true"]{font-family:"Material Symbols Outlined";}',
+	'[data-chat-composer-dock]{display:flex;flex-direction:column;align-items:center;position:relative;width:960px;padding:0 12px;}',
+	'[data-chat-composer-dock]::before{content:"";display:block;position:absolute;inset:0;background-image:linear-gradient(rgba(0,0,0,0),#faf9f9);}',
+	'[data-chat-composer-dock] > div{max-width:var(--x-maxWidth);width:100%;}',
+	'[data-chat-composer-dock] > p{display:block;padding:16px 0;margin:0;}',
+	'[data-test-id="top-bar-share-button"],[data-test-id="conversation-actions-menu-icon-button"],[data-testid="chat-header-clearance"]{display:flex;height:40px;}',
+	'[data-testid="chat-response-action-bar"] button{display:inline-flex;}'
+].join('');
+const ISLAND_ACTIVE_CHAT_HTML = [
+	'<chat-app><bard-sidenav-container>',
+	'<sidenav-island-host><div data-sidenav-island-root=""><div data-root-style="light"><div data-test-id="side-nav"></div></div></div></sidenav-island-host>',
+	'<bard-sidenav-content><declared-route-island-page><div data-chat-island-root=""><div data-root-style="light">',
+	'<div data-test-id="chat-container">',
+	'<div><button data-test-id="top-bar-share-button" type="button">Share</button><button data-test-id="conversation-actions-menu-icon-button" type="button">more</button></div>',
+	'<div data-testid="chat-split-layout"><div data-testid="chat-split-transcript-column"><div data-chat-container="">',
+	'<div><div data-chat-scrollport=""><div data-testid="chat-header-clearance"></div>',
+	'<article aria-label="Conversation"><h1>Conversation with Gemini</h1><div style="--x-maxWidth: 708px;">',
+	'<section data-test-id="user-query"><div><div data-testid="user-prompt-bubble"><div data-testid="user-prompt-content"><p>test</p></div></div><div data-testid="user-turn-actions"><button data-testid="user-turn-edit-button" type="button">edit</button></div></div></section>',
+	'<section data-test-id="model-response"><p>Reply text</p><div data-testid="chat-response-action-bar"><div><button data-testid="response-thumbs-up-button" type="button">up</button><button data-testid="response-thumbs-down-button" type="button">down</button><button data-testid="response-regenerate-button" type="button">redo</button><button data-testid="response-copy-button" type="button"><span aria-hidden="true">content_copy</span></button><span><button data-testid="response-more-button" type="button">more</button></span></div></div></section>',
+	'</div></article></div></div>',
+	'<div data-chat-composer-dock="" data-composer-backing="gradient">',
+	'<div style="--x-maxWidth: 660px;"><button data-testid="back-to-bottom-fab" type="button">down</button></div>',
+	'<div style="--x-maxWidth: 660px;"><form><span aria-hidden="true">Ask Gemini</span><div data-test-id="prompt-input" role="textbox" contenteditable="true"></div><button aria-keyshortcuts="Control+Shift+D" type="button">mic</button></form></div>',
+	'<p>Gemini is AI and can make mistakes.</p><div></div>',
+	'</div></div></div></div></div></div></div></declared-route-island-page></bard-sidenav-content>',
+	'</bard-sidenav-container></chat-app>'
+].join('');
+test('Gemini Island active chat keeps composer full width and hides disclaimer and backing gradient', () => {
+	const m = evaluateRuntimeScenario({
+		bodyHtml: ISLAND_ACTIVE_CHAT_HTML,
+		headCss: ISLAND_ACTIVE_CHAT_CSS,
+		postBootJs: [
+			'const cs = (s, p) => { const el = document.querySelector(s); return p ? getComputedStyle(el, p) : getComputedStyle(el); };',
+			'const compWrap = document.querySelector("[data-chat-composer-dock] > div:has([data-test-id=\\"prompt-input\\"])");',
+			'document.getElementById("probe").textContent = JSON.stringify({',
+			'  composerMaxW: getComputedStyle(compWrap).maxWidth,',
+			'  composerW: Math.round(compWrap.getBoundingClientRect().width),',
+			'  disclaimerDisplay: cs("[data-chat-composer-dock] > p").display,',
+			'  dockBeforeBgImg: cs("[data-chat-composer-dock]", "::before").backgroundImage',
+			'});'
+		].join('\n'),
+		scriptPaths: [COMMON_SCRIPT, NEW_SCRIPT]
+	});
+	assert.strictEqual(m.composerMaxW, '100%');
+	assert.strictEqual(m.composerW, 960);
+	assert.strictEqual(m.disclaimerDisplay, 'none');
+	assert.strictEqual(m.dockBeforeBgImg, 'none');
+});
+test('Gemini Island direct chat applies modular chat and chat-share themes without blank viewport pushdown', () => {
+	const chatReqs = _resolveRequirePaths(CHAT_SCRIPT);
+	const chatShareReqs = _resolveRequirePaths(CHAT_SHARE_SCRIPT);
+	assert.ok(chatReqs.some(p => p.endsWith(path.join('theme', 'runtime.js'))));
+	assert.ok(chatReqs.some(p => p.endsWith(path.join('theme', 'angular', 'chat.js'))));
+	assert.ok(chatReqs.some(p => p.endsWith(path.join('theme', 'island', 'chat.js'))));
+	assert.ok(chatShareReqs.some(p => p.endsWith(path.join('theme', 'runtime.js'))));
+	assert.ok(chatShareReqs.some(p => p.endsWith(path.join('theme', 'angular', 'chat-share.js'))));
+	assert.ok(chatShareReqs.some(p => p.endsWith(path.join('theme', 'island', 'chat-share.js'))));
+	const m = evaluateRuntimeScenario({
+		bodyHtml: ISLAND_ACTIVE_CHAT_HTML,
+		headCss: ISLAND_ACTIVE_CHAT_CSS,
+		postBootJs: [
+			'setTimeout(() => {',
+			'  const cs = s => getComputedStyle(document.querySelector(s));',
+			'  const artRect = document.querySelector("article[aria-label=\\"Conversation\\"]").getBoundingClientRect();',
+			'  document.getElementById("probe").textContent = JSON.stringify({',
+			'    artHeight: Math.round(artRect.height),',
+			'    artTop: Math.round(artRect.top),',
+			'    bubbleRadius: cs("[data-testid=\\"user-prompt-bubble\\"]").borderRadius,',
+			'    composerDisplay: cs("[data-chat-composer-dock]").display,',
+			'    convMenuDisplay: cs("[data-test-id=\\"conversation-actions-menu-icon-button\\"]").display,',
+			'    copyDisplay: cs("[data-testid=\\"response-copy-button\\"]").display,',
+			'    copyIconFont: cs("[data-testid=\\"response-copy-button\\"] span[aria-hidden=\\"true\\"]").fontFamily,',
+			'    moreDisplay: cs("[data-testid=\\"response-more-button\\"]").display,',
+			'    replyFont: cs("[data-test-id=\\"model-response\\"] p").fontFamily,',
+			'    shareDisplay: cs("[data-test-id=\\"top-bar-share-button\\"]").display,',
+			'    sidenavDisplay: cs("sidenav-island-host").display,',
+			'    thumbsUpDisplay: cs("[data-testid=\\"response-thumbs-up-button\\"]").display,',
+			'    turnActionsDisplay: cs("[data-testid=\\"user-turn-actions\\"]").display,',
+			'    userQueryBg: cs("[data-test-id=\\"user-query\\"]").backgroundColor,',
+			'    userQueryMaxW: cs("[data-test-id=\\"user-query\\"]").maxWidth',
+			'  });',
+			'}, 50);'
+		].join('\n'),
+		scriptPaths: [COMMON_SCRIPT, CHAT_SCRIPT, CHAT_SHARE_SCRIPT]
+	});
+	assert.ok(m.artTop < 100, `Expected visible conversation near top (< 100px), got ${m.artTop}px`);
+	assert.ok(m.artHeight > 0, `Expected non-zero conversation height, got ${m.artHeight}px`);
+	assert.strictEqual(m.sidenavDisplay, 'none');
+	assert.strictEqual(m.composerDisplay, 'none');
+	assert.strictEqual(m.shareDisplay, 'none');
+	assert.strictEqual(m.convMenuDisplay, 'none');
+	assert.strictEqual(m.turnActionsDisplay, 'none');
+	assert.strictEqual(m.thumbsUpDisplay, 'none');
+	assert.strictEqual(m.moreDisplay, 'none');
+	assert.notStrictEqual(m.copyDisplay, 'none');
+	assert.ok(m.copyIconFont.includes('Material Symbols'), `Expected icon font preserved, got ${m.copyIconFont}`);
+	assert.ok(m.replyFont.includes('Segoe UI'), `Expected Segoe UI on reply, got ${m.replyFont}`);
+	assert.strictEqual(m.userQueryBg, 'rgb(242, 242, 242)');
+	assert.strictEqual(m.userQueryMaxW, '100%');
+	assert.strictEqual(m.bubbleRadius, '0px');
+});
+test('Gemini Angular direct chat and share-viewer routes stay detected and functional', () => {
+	const m = evaluateRuntimeScenario({
+		bodyHtml: '<share-viewer><user-query><div class="user-query-bubble-with-background"><div class="query-text">Q</div></div></user-query><div class="markdown"><p>A</p></div></share-viewer>',
+		headCss: 'user-query{background-color:#fff;}.markdown{font-family:sans-serif;}',
+		postBootJs: [
+			'const injected = [...document.querySelectorAll("style[data-vm-injected]")].map(s => s.textContent).join("\\n");',
+			'document.getElementById("probe").textContent = JSON.stringify({',
+			'  hasAngularCommon: injected.includes(".lm-glow"),',
+			'  hasAngularShare: injected.includes(".user-query-bubble-with-background"),',
+			'  hasIslandCss: injected.includes("[data-masked-glow-tint]"),',
+			'  userQueryBg: getComputedStyle(document.querySelector("user-query")).backgroundColor',
+			'});'
+		].join('\n'),
+		scriptPaths: [COMMON_SCRIPT, CHAT_SHARE_SCRIPT]
+	});
+	assert.strictEqual(m.hasAngularCommon, true);
+	assert.strictEqual(m.hasAngularShare, true);
+	assert.strictEqual(m.hasIslandCss, false);
+	assert.strictEqual(m.userQueryBg, 'rgb(242, 242, 242)');
 });

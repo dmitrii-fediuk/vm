@@ -7,7 +7,9 @@
 	 */
 	const buildIslandCommonRules = () => [
 		[
-			`[data-chat-composer-dock] button[aria-keyshortcuts='Control+Shift+D']`
+			// 2026-12-24 "Fix Gemini Island active-chat rules and modularize chat and chat-share themes": https://github.com/dmitrii-fediuk/vm/issues/144
+			`[data-chat-composer-dock] > p`
+			,`[data-chat-composer-dock] button[aria-keyshortcuts='Control+Shift+D']`
 			,`[data-chat-composer-dock] span[aria-hidden='true']:has(+ [data-test-id='prompt-input'])`
 			,`[data-masked-glow-layer]`
 			,`[data-masked-glow-tint]`
@@ -27,8 +29,10 @@
 			,`declared-route-island-page`
 			,`sidenav-island-host`
 		].join(',') + '{background-color: white !important;}',
+		// 2026-12-24 "Fix Gemini Island active-chat rules and modularize chat and chat-share themes": https://github.com/dmitrii-fediuk/vm/issues/144
+		`[data-chat-composer-dock]::before {background: unset !important;}`,
 		`[data-chat-composer-dock] {padding: 0 !important;}`,
-		`[data-chat-composer-dock] > div:first-child {${['max-width', 'min-width', 'width'].map(k => `${k}: 100% !important;`).join(' ')}}`
+		`[data-chat-composer-dock] > div:has([data-test-id='prompt-input']) {${['max-width', 'min-width', 'width'].map(k => `${k}: 100% !important;`).join(' ')}}`
 	];
 	globalThis.dfGeminiTheme.registerTheme('common', 'island', buildIslandCommonRules);
 })();
