@@ -455,6 +455,8 @@ const ISLAND_ACTIVE_CHAT_CSS = [
 	'bard-sidenav-container{display:flex;flex-direction:row;height:462px;}',
 	'sidenav-island-host{display:block;width:52px;height:462px;}',
 	'bard-sidenav-content{display:flex;flex:1 1 0%;height:462px;}',
+	'.route-rel{position:relative;overflow:hidden;width:960px;}',
+	'.route-abs{position:absolute;inset:0;}',
 	'[data-test-id="side-nav"]{background-color:#faf9f9;width:52px;height:462px;}',
 	'[data-chat-container]{display:flex;flex-direction:column;position:relative;height:462px;width:960px;}',
 	'[data-chat-container] > div:first-child{position:absolute;inset:0;height:462px;overflow:hidden;}',
@@ -474,20 +476,20 @@ const ISLAND_ACTIVE_CHAT_CSS = [
 const ISLAND_ACTIVE_CHAT_HTML = [
 	'<chat-app><bard-sidenav-container>',
 	'<sidenav-island-host><div data-sidenav-island-root=""><div data-root-style="light"><div data-test-id="side-nav"></div></div></div></sidenav-island-host>',
-	'<bard-sidenav-content><declared-route-island-page><div data-chat-island-root=""><div data-root-style="light">',
+	'<bard-sidenav-content><div class="route-rel"><div class="route-abs"><declared-route-island-page><div data-chat-island-root=""><div data-root-style="light">',
 	'<div data-test-id="chat-container">',
 	'<div><button data-test-id="top-bar-share-button" type="button">Share</button><button data-test-id="conversation-actions-menu-icon-button" type="button">more</button></div>',
 	'<div data-testid="chat-split-layout"><div data-testid="chat-split-transcript-column"><div data-chat-container="">',
 	'<div><div data-chat-scrollport=""><div data-testid="chat-header-clearance"></div>',
 	'<article aria-label="Conversation"><h1>Conversation with Gemini</h1><div style="--x-maxWidth: 708px;">',
 	'<section data-test-id="user-query"><div><div data-testid="user-prompt-bubble"><div data-testid="user-prompt-content"><p>test</p></div></div><div data-testid="user-turn-actions"><button data-testid="user-turn-edit-button" type="button">edit</button></div></div></section>',
-	'<section data-test-id="model-response"><p>Reply text</p><div data-testid="chat-response-action-bar"><div><button data-testid="response-thumbs-up-button" type="button">up</button><button data-testid="response-thumbs-down-button" type="button">down</button><button data-testid="response-regenerate-button" type="button">redo</button><button data-testid="response-copy-button" type="button"><span aria-hidden="true">content_copy</span></button><span><button data-testid="response-more-button" type="button">more</button></span></div></div></section>',
+	'<section data-test-id="model-response"><p>Reply text</p><pre><code>const x = 1;</code></pre><div data-testid="chat-response-action-bar"><div><button data-testid="response-thumbs-up-button" type="button">up</button><button data-testid="response-thumbs-down-button" type="button">down</button><button data-testid="response-regenerate-button" type="button">redo</button><button data-testid="response-copy-button" type="button"><span aria-hidden="true">content_copy</span></button><span><button data-testid="response-more-button" type="button">more</button></span></div></div></section>',
 	'</div></article></div></div>',
 	'<div data-chat-composer-dock="" data-composer-backing="gradient">',
 	'<div style="--x-maxWidth: 660px;"><button data-testid="back-to-bottom-fab" type="button">down</button></div>',
 	'<div style="--x-maxWidth: 660px;"><form><span aria-hidden="true">Ask Gemini</span><div data-test-id="prompt-input" role="textbox" contenteditable="true"></div><button aria-keyshortcuts="Control+Shift+D" type="button">mic</button></form></div>',
 	'<p>Gemini is AI and can make mistakes.</p><div></div>',
-	'</div></div></div></div></div></div></div></declared-route-island-page></bard-sidenav-content>',
+	'</div></div></div></div></div></div></div></declared-route-island-page></div></div></bard-sidenav-content>',
 	'</bard-sidenav-container></chat-app>'
 ].join('');
 test('Gemini Island active chat keeps composer full width and hides disclaimer and backing gradient', () => {
@@ -535,8 +537,11 @@ test('Gemini Island direct chat applies modular chat and chat-share themes witho
 			'    convMenuDisplay: cs("[data-test-id=\\"conversation-actions-menu-icon-button\\"]").display,',
 			'    copyDisplay: cs("[data-testid=\\"response-copy-button\\"]").display,',
 			'    copyIconFont: cs("[data-testid=\\"response-copy-button\\"] span[aria-hidden=\\"true\\"]").fontFamily,',
+			'    htmlHeight: Math.round(document.documentElement.getBoundingClientRect().height),',
 			'    moreDisplay: cs("[data-testid=\\"response-more-button\\"]").display,',
+			'    preCodeWeight: cs("pre > code").fontWeight,',
 			'    replyFont: cs("[data-test-id=\\"model-response\\"] p").fontFamily,',
+			'    routeAbsPos: cs(".route-abs").position,',
 			'    shareDisplay: cs("[data-test-id=\\"top-bar-share-button\\"]").display,',
 			'    sidenavDisplay: cs("sidenav-island-host").display,',
 			'    thumbsUpDisplay: cs("[data-testid=\\"response-thumbs-up-button\\"]").display,',
@@ -550,6 +555,9 @@ test('Gemini Island direct chat applies modular chat and chat-share themes witho
 	});
 	assert.ok(m.artTop < 100, `Expected visible conversation near top (< 100px), got ${m.artTop}px`);
 	assert.ok(m.artHeight > 0, `Expected non-zero conversation height, got ${m.artHeight}px`);
+	assert.ok(m.htmlHeight > 0, `Expected non-zero html height (no collapsed absolute route wrapper), got ${m.htmlHeight}px`);
+	assert.strictEqual(m.routeAbsPos, 'static');
+	assert.strictEqual(m.preCodeWeight, '400');
 	assert.strictEqual(m.sidenavDisplay, 'none');
 	assert.strictEqual(m.composerDisplay, 'none');
 	assert.strictEqual(m.shareDisplay, 'none');

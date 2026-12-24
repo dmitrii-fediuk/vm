@@ -13,7 +13,7 @@
 			,`body:not(#A)`
 			,`pre:not(#A)`
 		].join(',') + '{color: black !important; font-family: Segoe UI !important;}',
-		`pre, pre > code {background-color: rgb(249, 249, 249) !important;}`,
+		`pre, pre > code:not(#A) {background-color: rgb(249, 249, 249) !important; font-weight: normal !important;}`,
 		`[data-testid='user-prompt-content'] {font-size: 100% !important; line-height: 1.2 !important;}`,
 		`[data-test-id='model-response'] {font-size: 110% !important; line-height: 1.4 !important;}`,
 		`[data-test-id='user-query'] {background-color: #f2f2f2 !important;}`,
@@ -32,11 +32,12 @@
 			,`[data-testid='chat-split-transcript-column']`
 			,`bard-sidenav-container`
 			,`bard-sidenav-content`
+			,`bard-sidenav-content div:has(declared-route-island-page)`
 			,`chat-app`
 			,`declared-route-island-page`
 			,`html`
 		].join(',') + '{height: auto !important; min-height: auto !important; overflow: unset !important;}',
-		`[data-chat-container] > div:has([data-chat-scrollport]) {position: static !important;}`,
+		`[data-chat-container] > div:has([data-chat-scrollport]), bard-sidenav-content div:has(> declared-route-island-page) {position: static !important;}`,
 		`chat-app, html {display: block !important;}`
 	];
 	globalThis.dfGeminiTheme.registerTheme('chat-share', 'island', buildIslandChatShareRules);
